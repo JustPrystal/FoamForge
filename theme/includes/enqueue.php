@@ -29,13 +29,6 @@
 				"version" => filemtime(get_theme_file_path('/style.css'))
 			],
 			[
-				"name" => 'jquery.js', 
-				"type" => 'js',
-				"path" => 'https://code.jquery.com/jquery-3.7.1.min.js',
-				"version" => '3.7.1',
-				"loadInFooter" => false
-			],
-			[
 				"name" => 'select-2.js', 
 				"type" => 'js',
 				"path" => 'https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js',
@@ -60,11 +53,15 @@
 				"name" => 'products.js', 
 				"type" => 'js',
 				"path" => $templatedir . '/assets/js/products.js',
-				"version" => '1.0.0',
+				"version" => '1.0.1',
 				"loadInFooter" => true
 			],
 		];
 		
+		// The theme's scripts use $. Share WordPress's jQuery instead of loading a second copy,
+		// which wipes out the add-ons WooCommerce's checkout script needs.
+		wp_add_inline_script( 'jquery-core', 'window.$ = window.jQuery;' );
+
 		foreach($enqueList as $asset) {	
 			if ($asset['type'] === 'css') {
 				wp_enqueue_style( 
@@ -78,7 +75,7 @@
 				wp_enqueue_script( 
 					'ff_'.$asset['name'],  	// handle
 					$asset['path'], 			// src
-					array(), 					// deps
+					array( 'jquery' ), 			// deps
 					$asset['version'], 			// ver
 					$asset['loadInFooter']		// in footer
 				);	
@@ -91,13 +88,14 @@
 	
 	// Function to defer or asynchronously load scripts for SEO Performance
 	
-	function js_async_attr($tag){	
-		if (true == strpos($tag, 'defer') ) {
+	// Checks the script's handle only: the tag also holds inline data, which can contain the word "defer"
+	function js_async_attr($tag, $handle){	
+		if (false !== strpos($handle, 'defer') ) {
 			 return str_replace( ' src', '  defer="defer" src', $tag ); 
 		}
 		return $tag;
 	}
-	add_filter( 'script_loader_tag', 'js_async_attr', 1 );
+	add_filter( 'script_loader_tag', 'js_async_attr', 1, 2 );
 	
 
 ?>

@@ -1,300 +1,444 @@
-.checkout-wrapper{
-    display: block;
-    .woocommerce-form-coupon-toggle{
-        .woocommerce-info{
-            border-top-color: #343434;
-            &::before{
-                color: #343434;
-            }
-            a{
-                color: #000000;
-                font-weight: 500;
-            }
-        }
+.ff-checkout-header,.ff-checkout-footer,.checkout-wrapper{
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.ff-checkout-header,.ff-checkout-footer{
+    @media (max-width: 1200px){
+        margin: 0 40px;
     }
-    form{
-        .form-row{
-            label{
-                font-size: 16px;
-                line-height: 1.8em;
-                @include responsive(xs){
-                    font-size: 12px;
-                }
-            }
-            .woocommerce-input-wrapper{
-                .input-text{
-                    padding: 8px;
-                    font-family: "Gilroy";
-                    color: #444;
-                    font-size: 16px;
-                    @include responsive(xs){
-                        font-size: 12px;
-                    }
-                    border: 1px solid #aaa;
-                    border-radius: 4px;
-                }
-            }
-        }
+    @media (max-width: $coStack){
+        margin: 0 20px;
     }
-    .woocommerce-checkout{
+}
+
+.ff-checkout-header{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    height: 88px;
+    a{
         display: flex;
-        gap: 20px;
-        @include responsive(sm){
-            flex-direction: column;
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    img{
+        display: block;
+        width: 208px;
+        height: auto;
+        @media (max-width: 400px){
+            width: 170px;
         }
-        .col2-set{
-            display: flex;
-            flex-direction: column;
-            .col-1{
-                margin-bottom: 12px;
-                width: 100%;
-                @include responsive(sm){
-                    margin-bottom: 10px;
-                }
-                .woocommerce-billing-fields{
-                    h3{
-                        font-size: 24px;
-                        font-weight: 700;
-                        text-transform: capitalize;
-                    }
-                    .woocommerce-billing-fields__field-wrapper{
-                        line-height: 100%;
-                        #billing_country_field,#billing_state_field{
-                            .woocommerce-input-wrapper{
-                                .select2{
-                                    .selection{
-                                        .select2-selection{
-                                            height: 39px;
-                                            @include responsive(xs){
-                                                height: 34px;
-                                            }
-                                            .select2-selection__rendered{
-                                                font-size: 16px;
-                                                line-height: 37px;
-                                                @include responsive(xs){
-                                                    font-size: 12px;
-                                                }
-                                                @include responsive(xs){
-                                                    line-height: 32px;
-                                                }
-                                            }
-                                            .select2-selection__arrow{
-                                                height: 35px;
-                                                @include responsive(xs){
-                                                    height: 30px;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .col-2{
-                width: 99%;
-                @include responsive(sm){
-                    margin-bottom: 3px;
-                }
-                .woocommerce-additional-fields{
-                    h3{
-                        margin-left: 2px;
-                        @include responsive(xs){
-                            font-size: 18px;
-                        }
-                    }
-                }
-            }
+    }
+}
+
+.ff-checkout-footer{
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding: 20px 0 28px;
+    border-top: 1px solid $coBorder;
+    font-size: 12px;
+    nav{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 20px;
+    }
+}
+
+// line the page up with the checkout header
+.block:has(> .woocommerce > .checkout-wrapper){
+    max-width: none;
+    margin: 0;
+    padding: 16px 40px 64px;
+    @media (max-width: $coStack){
+        padding: 0 20px 40px;
+    }
+}
+
+.checkout-wrapper{
+
+    .ff-checkout{
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        gap: 64px;
+        align-items: start;
+        @media (max-width: 1064px){
+            grid-template-columns: minmax(0, 1fr) 340px;
+            gap: 40px;
         }
-        #order_review_heading{
+        @media (max-width: $coStack){
+            grid-template-columns: minmax(0, 1fr);
+            gap: 32px;
+        }
+    }
+
+    form.checkout{
+        margin: 0;
+    }
+
+    .ff-section{
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 36px 0 0;
+        padding: 0;
+        &[hidden]{
             display: none;
         }
-        #order_review{
-            margin-top: 80px;
-            position: relative;
-            width: 100%;
-            &::before{
-                content: 'Your Order';
-                position: absolute;
-                top: -54px;
-                font-size: 24px;
-                font-weight: 700;
-                @include responsive(sm){
-                    top: -50px;
-                }
-            }
-            .shop_table{
-                background-color: #fff;
-                margin-bottom: 20px;
-                thead{
-                    tr{
-                        th{
-                            font-size: 20px;
-                            @include responsive(md){
-                                font-size: 18px;
-                            }
-                            @include responsive(sm){
-                                font-size: 20px;
-                            }
-                            @include responsive(xs){
-                                font-size: 16px;
-                            }
-                            padding: 8px;
-                        }
-                    }
-                }
-                tbody{
-                    .cart_item{
-                        .product-name,.product-total{
-                            font-size: 16px;
-                            padding: 8px;
-                            @include responsive(md){
-                                font-size: 14px;
-                            }
-                            @include responsive(sm){
-                                font-size: 16px;
-                            }
-                            @include responsive(xs){
-                                font-size: 12px;
-                            }
-                        }
-                        .product-name{
-                            .product-quantity{
-                                font-weight: 600;
-                            }
-                            .product-specifications{
-                                font-size: 14px;
-                                @include responsive(md){
-                                    font-size: 12px;
-                                }
-                                @include responsive(sm){
-                                    font-size: 14px;
-                                }
-                                @include responsive(xs){
-                                    font-size: 10px;
-                                }
-                                .product-item-data{
-                                    display: flex;
-                                    .variation-Shape,.variation-Style,.variation-Strength,.variation-Size{
-                                        &:nth-child(2){
-                                            p{
-                                                margin: 0;
-                                                font-size: 14px;
-                                                @include responsive(md){
-                                                    font-size: 12px;
-                                                }
-                                                @include responsive(sm){
-                                                    font-size: 14px;
-                                                }
-                                                @include responsive(xs){
-                                                    font-size: 10px;
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }  
-                    }
-                }
-                tfoot{
-                    tr{
-                        th,td{
-                            padding: 8px;
-                            font-weight: 500;
-                            font-size: 18px;
-                            @include responsive(md){
-                                font-size: 16px;
-                            }
-                            @include responsive(sm){
-                                font-size: 18px;
-                            }
-                            @include responsive(xs){
-                                font-size: 14px;
-                            }
-                            bdi{
-                                font-size: 16px;
-                                font-weight: 500;
-                                text-align: center;
-                                @include responsive(md){
-                                    font-size: 14px;
-                                }
-                                @include responsive(sm){
-                                    font-size: 16px;
-                                }
-                                @include responsive(xs){
-                                    font-size: 12px;
-                                }
-                            }
-                        }
-                        &:nth-child(2){
-                            th{
-                                font-weight: 600;
-                            }
-                            td{
-                                bdi{
-                                    font-weight: 600;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            #payment{
-                background-color: #fff;
-                .methods{
-                    padding: 9px;
-                    .wc_payment_method{
-                        .payment_box{
-                            background-color: #f4f4f4;
-                            margin: 0;
-                            padding: 0.75em;
-                            margin-top: 8px;
-                            &::before{
-                                border-bottom-color: #f4f4f4;
-                            }
-                            p{
-                                margin: 0;
-                                font-size: 14px;
-                                line-height: 100%;
-                                @include responsive(xs){
-                                    font-size: 12px;
-                                }
-                            }
-                        }
-                    }
-                }
-                .place-order{
-                    padding: 9px;
-                    .woocommerce-terms-and-conditions-wrapper{
-                        .woocommerce-privacy-policy-text{
-                            p{
-                                margin: 0;
-                                font-size: 14px;
-                                @include responsive(xs){
-                                    font-size: 12px;
-                                }
-                                a{
-                                    color: #000000;
-                                    font-weight: 500;
-                                }
-                            }
-                        }
-                    }
-                    #place_order{
-                        background-color: #727272;
-                        margin-top: 10px;
-                        width: 100%;
-                        font-weight: 600;
-                        &:hover{
-                            background-color: #000000;
-                            transition: all 0.3s ease;
+    }
 
-                        }
+    // ---- express checkout ----
+    .ff-express{
+        #wc-stripe-express-checkout-element{
+            margin: 0 !important;
+        }
+        .ff-express__divider,#wc-stripe-express-checkout-button-separator{
+            display: none !important;
+        }
+        // Stripe un-hides its element once a wallet is available
+        &:has(#wc-stripe-express-checkout-element:not([style*="none"])){
+            margin-top: 20px;
+        }
+        &:has(#wc-stripe-express-checkout-element:not([style*="none"])) .ff-express__divider{
+            display: flex !important;
+            align-items: center;
+            gap: 16px;
+            margin-top: 20px;
+            font-size: 13px;
+            color: $coMuted;
+            &::before,&::after{
+                content: "";
+                flex: 1;
+                height: 1px;
+                background-color: $coBorder;
+            }
+        }
+    }
+
+    // ---- fields ----
+    .ff-fields{
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        &::before,&::after{
+            display: none;
+        }
+        .form-row{
+            flex: 1 1 100%;
+        }
+        #billing_email_field,#billing_phone_field,
+        #billing_first_name_field,#billing_last_name_field,
+        #shipping_first_name_field,#shipping_last_name_field{
+            flex: 1 1 calc(50% - 5px);
+            @media (max-width: 500px){
+                flex-basis: 100%;
+            }
+        }
+        // these share a row, and fill it when a country hides one of them
+        #billing_city_field,#billing_state_field,#billing_postcode_field,
+        #shipping_city_field,#shipping_state_field,#shipping_postcode_field{
+            flex: 1 1 calc(33.333% - 7px);
+            @media (max-width: $coStack){
+                flex-basis: calc(50% - 5px);
+            }
+        }
+        #billing_city_field,#shipping_city_field{
+            @media (max-width: $coStack){
+                flex-basis: 100%;
+            }
+        }
+    }
+
+    // ---- ship to a different address ----
+    .woocommerce-shipping-fields{
+        margin-top: 10px;
+        border: 1px solid $coBorder;
+        border-radius: 6px;
+        background-color: $white;
+        &:not(:has(#ship-to-different-address)){
+            display: none;
+        }
+        #ship-to-different-address label{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 42px;
+            margin: 0;
+            padding: 0 16px;
+            font-size: 14px;
+            font-weight: 600;
+            line-height: 1.4;
+            color: $coInk;
+            cursor: pointer;
+        }
+        .shipping_address{
+            display: none;
+            padding: 16px;
+            border-top: 1px solid $coLine;
+        }
+        &:has(#ship-to-different-address-checkbox:checked) .shipping_address{
+            display: block;
+        }
+    }
+
+    .woocommerce-account-fields{
+        margin-top: 10px;
+        .create-account label.checkbox{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 44px;
+        }
+    }
+
+    // ---- shipping method ----
+    .ff-shipping__option{
+        border: 1px solid $coBorder;
+        border-radius: 6px;
+        background-color: $white;
+        &:has(input:checked){
+            border: 2px solid $coInk;
+        }
+        label{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-height: 42px;
+            margin: 0;
+            padding: 0 16px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        span{
+            flex: 1;
+        }
+        strong,strong .amount{
+            flex: none;
+            font-weight: 600;
+        }
+    }
+    .ff-shipping__none{
+        padding: 11px 16px;
+        border: 1px solid $coBorder;
+        border-radius: 6px;
+        background-color: $white;
+        font-size: 14px;
+        color: $coInk;
+    }
+
+    // ---- payment ----
+    .ff-payment{
+        position: relative;
+        .ff-note{
+            order: 2;
+            margin: 0;
+        }
+    }
+    // lets the order note sit between the card box and the button
+    #payment.woocommerce-checkout-payment{
+        display: contents;
+        ul.payment_methods{
+            order: 1;
+            margin: 0;
+            padding: 16px;
+            border: 1px solid $coBorder;
+            border-radius: 6px;
+            background-color: $white;
+            list-style: none;
+            > li{
+                margin: 0;
+                padding: 0;
+                line-height: 1.4;
+                > label{
+                    margin: 0 0 0 8px;
+                    font-size: 14px;
+                    font-weight: 600;
+                }
+                // a single method needs no radio button to pick it
+                &:only-child{
+                    > input,> label{
+                        display: none;
+                    }
+                    .payment_box{
+                        margin: 0;
                     }
                 }
             }
         }
+        div.payment_box{
+            margin: 10px 0 0;
+            padding: 0;
+            border-radius: 0;
+            // Stripe reads this color to pick its light or dark look
+            background: $white;
+            font-size: 14px;
+            line-height: 1.4;
+            color: $coInk;
+            &::before{
+                display: none;
+            }
+            fieldset{
+                margin: 0;
+                padding: 0;
+                border: 0;
+            }
+            .wc-saved-payment-methods{
+                margin: 10px 0;
+                padding: 0;
+                list-style: none;
+                li{
+                    display: flex;
+                    align-items: center;
+                    gap: 10px;
+                    min-height: 44px;
+                    margin: 0;
+                    padding: 0;
+                }
+                input[type="radio"]{
+                    width: 20px !important;
+                    height: 20px !important;
+                    margin: 0 !important;
+                }
+                label{
+                    margin: 0;
+                    font-size: 14px;
+                }
+            }
+            .woocommerce-SavedPaymentMethods-saveNew{
+                align-items: center;
+                gap: 10px;
+                min-height: 44px;
+                margin: 8px 0 0;
+                padding: 0;
+                label{
+                    display: inline;
+                    margin: 0 0 0 10px;
+                    font-size: 14px;
+                    font-weight: 400;
+                    vertical-align: super;
+                }
+            }
+        }
+        div.place-order{
+            order: 3;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin: 26px 0 0;
+            padding: 0;
+            noscript,.woocommerce-terms-and-conditions-wrapper:empty{
+                display: none;
+            }
+            .woocommerce-privacy-policy-text p{
+                font-size: 13px;
+                color: $coMuted;
+            }
+        }
+        #place_order{
+            float: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            width: 100%;
+            min-height: 52px;
+            margin: 0;
+            padding: 0 24px;
+            border: 0;
+            border-radius: 6px;
+            background-color: $coInk;
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.4;
+            text-transform: none;
+            color: $white;
+            cursor: pointer;
+            @include coFocus;
+            &:hover{
+                background-color: #333333;
+            }
+            &::after{
+                content: attr(data-total);
+                font-variant-numeric: tabular-nums;
+            }
+        }
     }
+    .ff-fineprint{
+        font-size: 13px;
+        color: $coMuted;
+    }
+    .ff-missing{
+        display: none;
+        font-size: 14px;
+        font-weight: 600;
+        color: $coError;
+    }
+
+    // ---- order summary ----
+    .ff-summary{
+        @media (max-width: $coStack){
+            order: -1;
+        }
+    }
+    .ff-summary__toggle{
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 52px;
+        padding: 0 20px;
+        border: 0;
+        border-bottom: 1px solid $coBarLine;
+        background-color: $coBar;
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 600;
+        color: $coInk;
+        cursor: pointer;
+        &:focus-visible{
+            outline: 3px solid $coInk;
+            outline-offset: -3px;
+            border-radius: 10px;
+        }
+        .ff-link{
+            font-size: inherit;
+        }
+        @media (max-width: $coStack){
+            display: flex;
+        }
+    }
+    @media (max-width: $coStack){
+        .ff-summary__toggle[aria-expanded="false"] + .ff-summary__body,.ff-summary__head{
+            display: none;
+        }
+    }
+    #order_review{
+        float: none;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+}
+
+.woocommerce:has(> .checkout-wrapper) > .woocommerce-notices-wrapper:not(:empty){
+    box-sizing: border-box;
+    max-width: 1120px;
+    margin: 0 auto 24px;
+}
+.woocommerce:has(> .checkout-wrapper):has(.woocommerce-error,.is-error):has(.woocommerce-invalid) .ff-missing{
+    display: block !important;
+}
+
+// the shop header is fixed on small screens and leaves room for itself; this one isn't
+.all:has(> .ff-checkout-header){
+    margin-top: 0;
+    padding-top: 0;
 }

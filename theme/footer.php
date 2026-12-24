@@ -7,6 +7,16 @@
 ?>
   
        
+    <?php if (ff_is_checkout_form()) { ?>
+    <div class="ff-checkout-footer">
+        <span>Copyright &copy; <?php echo date('Y'); ?> <?php echo $copyright; ?></span>
+        <nav aria-label="Policies">
+            <a href="<?php echo esc_url(home_url('/help/legal/foam-forge-policies/terms-of-service/')); ?>">Terms of Service</a>
+            <a href="<?php echo esc_url(home_url('/help/legal/foam-forge-policies/privacy-policy/')); ?>">Privacy Policy</a>
+            <a href="<?php echo esc_url(home_url('/contact/')); ?>">Contact Us</a>
+        </nav>
+    </div>
+    <?php } else { ?>
     <div class="footer">
         <div class="inner">
             <div class="footer-row top-row">
@@ -58,6 +68,7 @@
             </div>
         </div>
     </div>
+    <?php } ?>
     </div><!-- closing all div -->
     <?php wp_footer(); ?>
 	</body>

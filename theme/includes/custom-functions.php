@@ -338,87 +338,140 @@ function inventory_check()
 {
 
 }
+// Reads a posted quantity. Returns 0 when it isn't a whole number above zero.
+function ff_parse_quantity($quantity)
+{
+    $quantity = is_scalar($quantity) ? trim((string) $quantity) : '';
+
+    return preg_match('/^\d{1,9}$/', $quantity) ? (int) $quantity : 0;
+}
+
+// Returns the WooCommerce errors raised since $notices_before as plain text, and takes them
+// back out of the session so they don't show up again on the next page.
+function ff_take_new_cart_errors($notices_before)
+{
+    $errors_before = isset($notices_before['error']) ? count($notices_before['error']) : 0;
+    $messages = array();
+
+    foreach (array_slice(wc_get_notices('error'), $errors_before) as $notice) {
+        $messages[] = trim(html_entity_decode(wp_strip_all_tags($notice['notice']), ENT_QUOTES, 'UTF-8'));
+    }
+    wc_set_notices($notices_before);
+
+    return implode(' ', array_filter($messages));
+}
+
 // Server-side function to handle the AJAX request for multiple products
 function add_products_to_cart()
 {
-    $products = isset($_POST['products']) ? $_POST['products'] : array();
+    $products = isset($_POST['products']) && is_array($_POST['products']) ? wp_unslash($_POST['products']) : array();
     $data = array();
 
     if (empty($products)) {
-        $output = array(
-            'error' => 'Something went wrong.',
-        );
-        wp_send_json($data);
-        return;
-    } else {
-        foreach ($products as $item) {
-            if ($item['quantity'] == 0) {
+        wp_send_json(array(array('error' => 'Something went wrong.')));
+    }
+
+    foreach ($products as $key => $item) {
+        $quantity = ff_parse_quantity(isset($item['quantity']) ? $item['quantity'] : '');
+
+        if (!$quantity) {
+            // A variation can be set up with no addons to add.
+            if ($key === 'addon') {
                 continue;
             }
+            $data[] = array('error' => 'Please enter a quantity of 1 or more.');
+            break;
+        }
 
-            $product_id = $item['ID'];
-            $product = wc_get_product($product_id);
+        $product_id = isset($item['ID']) && is_scalar($item['ID']) ? absint($item['ID']) : 0;
+        $product = $product_id ? wc_get_product($product_id) : false;
 
-            $cart = WC()->cart->get_cart();
-            foreach ($cart as $cart_item) {
-                if ($cart_item['variation_id']) {
-                    if ($cart_item["variation_id"] == $product_id) {
-                        $product_cart_qty = $cart_item["quantity"];
-                    }
-                } else {
-                    if ($cart_item["product_id"] == $product_id) {
-                        $product_cart_qty = $cart_item["quantity"];
-                    }
-                }
-            }
-            $quantity = $item['quantity'];
-            $passed_validation = apply_filters('woocommerce_add_to_cart_validation', true, $product_id, $quantity);
-            $product_stock_status = $product->get_stock_status();
-            $product_stock_qty = $product->get_stock_quantity();
-            $product_available_qty = $product_stock_qty - $product_cart_qty;
+        if (!$product || $product->is_type('variable')) {
+            $data[] = array('error' => 'Please choose your product options first.');
+            break;
+        }
 
-            if ((!(is_null($product_stock_qty) || ($product_available_qty >= $quantity))) || $product_stock_status == 'outofstock') {
-                if ($product_stock_status == 'outofstock' || $product_available_qty == 0) {
-                    $output = array(
-                        'error' => 'No more "' . $product->get_name() . '" available.',
-                    );
-                } else if ($product_available_qty == 1) {
-                    $output = array(
-                        'error' => 'Only ' . $product_available_qty . ' "' . $product->get_name() . '" left to add to cart.',
-                    );
-                } else {
-                    $output = array(
-                        'error' => 'Please select a quantity less than or equal to ' . $product_available_qty . ' for "' . $product->get_name() . '" .',
-                    );
-                }
-                array_push($data, $output);
-                break;
-            } elseif (!$passed_validation) {
-                $output = array(
-                    'error' => 'Something went wrong with adding "' . $product->get_name() . '" to cart.',
-                );
-                array_push($data, $output);
-                break;
-            } else {
-                WC()->cart->add_to_cart($product_id, $quantity);
-                $output = array(
-                    'message' => '"' . $product->get_name() . '" (x' . $quantity . ') added to cart.',
-                    'redirect_to' => wc_get_cart_url(),
-                );
-                array_push($data, $output);
+        $product_cart_qty = 0;
+        foreach (WC()->cart->get_cart() as $cart_item) {
+            $cart_product_id = $cart_item['variation_id'] ? $cart_item['variation_id'] : $cart_item['product_id'];
+            if ($cart_product_id == $product_id) {
+                $product_cart_qty += $cart_item['quantity'];
             }
         }
 
-        wp_send_json($data);
+        $product_stock_status = $product->get_stock_status();
+        $product_stock_qty = $product->get_stock_quantity();
+        $product_available_qty = is_null($product_stock_qty) ? null : max(0, $product_stock_qty - $product_cart_qty);
 
-        die();
+        if ($product_stock_status == 'outofstock' || (!is_null($product_available_qty) && $product_available_qty < $quantity)) {
+            if ($product_stock_status == 'outofstock' || $product_available_qty == 0) {
+                $error = 'No more "' . $product->get_name() . '" available.';
+            } else if ($product_available_qty == 1) {
+                $error = 'Only ' . $product_available_qty . ' "' . $product->get_name() . '" left to add to cart.';
+            } else {
+                $error = 'Please select a quantity less than or equal to ' . $product_available_qty . ' for "' . $product->get_name() . '" .';
+            }
+            $data[] = array('error' => $error);
+            break;
+        }
+
+        $notices_before = wc_get_notices();
+        $added = apply_filters('woocommerce_add_to_cart_validation', true, $product_id, $quantity)
+            && WC()->cart->add_to_cart($product_id, $quantity);
+
+        if (!$added) {
+            $error = ff_take_new_cart_errors($notices_before);
+            $data[] = array('error' => $error ? $error : 'Something went wrong with adding "' . $product->get_name() . '" to cart.');
+            break;
+        }
+
+        $data[] = array(
+            'message' => '"' . $product->get_name() . '" (x' . $quantity . ') added to cart.',
+            'redirect_to' => wc_get_cart_url(),
+        );
     }
+
+    wp_send_json($data);
 }
 
 
 // Hook to add the server-side function
 add_action('wp_ajax_add_products_to_cart', 'add_products_to_cart');
 add_action('wp_ajax_nopriv_add_products_to_cart', 'add_products_to_cart'); // For non-logged-in users
+
+// Setting a cart quantity to 0 removes the item. The Tiered Price Table plugin rejects 0 as below
+// its minimum quantity, so take those items out just before WooCommerce updates the cart (priority 20).
+function ff_remove_zero_quantity_cart_items()
+{
+    if (empty($_POST['update_cart']) && empty($_POST['apply_coupon']) && empty($_POST['proceed'])) {
+        return;
+    }
+    if (empty($_POST['cart']) || !is_array($_POST['cart']) || !function_exists('WC') || !WC()->cart) {
+        return;
+    }
+
+    $nonce = isset($_POST['woocommerce-cart-nonce']) && is_string($_POST['woocommerce-cart-nonce']) ? $_POST['woocommerce-cart-nonce'] : '';
+    if (!wp_verify_nonce($nonce, 'woocommerce-cart')) {
+        return;
+    }
+
+    $removed = false;
+    foreach (array_keys(WC()->cart->get_cart()) as $cart_item_key) {
+        $quantity = isset($_POST['cart'][$cart_item_key]['qty']) ? $_POST['cart'][$cart_item_key]['qty'] : '';
+
+        // An emptied box is not a 0, so it doesn't remove anything.
+        if (is_string($quantity) && preg_match('/^0+$/', trim($quantity))) {
+            $removed = WC()->cart->remove_cart_item($cart_item_key) || $removed;
+            unset($_POST['cart'][$cart_item_key]);
+        }
+    }
+
+    if ($removed) {
+        // Tells WooCommerce to recalculate the totals and show "Cart updated."
+        add_filter('woocommerce_update_cart_action_cart_updated', '__return_true');
+    }
+}
+add_action('wp_loaded', 'ff_remove_zero_quantity_cart_items', 19);
 
 function cptui_register_my_cpts()
 {
@@ -655,4 +708,213 @@ add_filter('woocommerce_cart_shipping_method_full_label', function ($label, $met
 
     return $label;
 }, 10, 2);
+
+// ---- Checkout page. The template is woocommerce/checkout/form-checkout.php ----
+
+// True on the page where the customer fills in the checkout, not on "order received" or "pay for order"
+function ff_is_checkout_form() {
+    return function_exists('is_checkout') && is_checkout() && !is_wc_endpoint_url();
+}
+
+// "Ship to a different address" always starts closed
+add_filter('woocommerce_ship_to_different_address_checked', '__return_zero');
+
+// Every address field has a visible label, so none needs a placeholder
+add_filter('woocommerce_default_address_fields', function ($fields) {
+    if (!did_action('wp') || !is_checkout()) {
+        return $fields;
+    }
+
+    if (isset($fields['address_1'])) {
+        $fields['address_1']['placeholder'] = '';
+    }
+    if (isset($fields['address_2'])) {
+        $fields['address_2']['label'] = 'Apartment, suite, unit';
+        $fields['address_2']['label_class'] = [];
+        $fields['address_2']['placeholder'] = '';
+    }
+
+    return $fields;
+});
+
+// Plain-text cart total, e.g. "$899.82"
+function ff_checkout_total_text() {
+    return html_entity_decode(wp_strip_all_tags(WC()->cart->get_total()), ENT_QUOTES, 'UTF-8');
+}
+
+function ff_checkout_rate_price($rate) {
+    $cost = (float) $rate->get_cost();
+    if (WC()->cart->display_prices_including_tax()) {
+        $cost += (float) $rate->get_shipping_tax();
+    }
+
+    return $cost > 0 ? wc_price($cost) : 'Free';
+}
+
+// The "Shipping method" section
+function ff_checkout_shipping() {
+    $needs_shipping = WC()->cart->needs_shipping();
+    $packages = $needs_shipping && WC()->cart->show_shipping() ? WC()->shipping()->get_packages() : [];
+    $chosen = (array) WC()->session->get('chosen_shipping_methods', []);
+    ?>
+    <section class="ff-section ff-shipping"<?php echo $needs_shipping ? '' : ' hidden'; ?>>
+        <h2>Shipping method</h2>
+        <?php if (!$packages) { ?>
+            <p class="ff-shipping__none">Enter your address to see shipping options.</p>
+        <?php } ?>
+        <?php foreach ($packages as $i => $package) {
+            $rates = $package['rates'] ?? [];
+            $selected = isset($chosen[$i], $rates[$chosen[$i]]) ? $chosen[$i] : array_key_first($rates);
+
+            if (!$rates) { ?>
+                <p class="ff-shipping__none"><?php echo wp_kses_post(apply_filters('woocommerce_no_shipping_available_html', 'We have no shipping option for this address. Check the address, or contact us for help.')); ?></p>
+            <?php }
+
+            foreach ($rates as $rate) {
+                $id = 'shipping_method_' . $i . '_' . sanitize_title($rate->get_id()); ?>
+                <div class="ff-shipping__option">
+                    <label for="<?php echo esc_attr($id); ?>">
+                        <input type="radio" class="shipping_method" name="shipping_method[<?php echo esc_attr($i); ?>]" data-index="<?php echo esc_attr($i); ?>" id="<?php echo esc_attr($id); ?>" value="<?php echo esc_attr($rate->get_id()); ?>" <?php checked($rate->get_id(), $selected); ?>>
+                        <span><?php echo wp_kses_post($rate->get_label()); ?></span>
+                        <strong><?php echo wp_kses_post(ff_checkout_rate_price($rate)); ?></strong>
+                    </label>
+                    <?php do_action('woocommerce_after_shipping_rate', $rate, $i); ?>
+                </div>
+            <?php }
+        } ?>
+    </section>
+    <?php
+}
+
+// What the summary shows next to "Shipping"
+function ff_checkout_shipping_summary() {
+    if (!WC()->cart->show_shipping()) {
+        return 'Enter address';
+    }
+    foreach (WC()->shipping()->get_packages() as $package) {
+        if (empty($package['rates'])) {
+            return 'Not available';
+        }
+    }
+
+    return (float) WC()->cart->get_shipping_total() > 0 ? WC()->cart->get_cart_shipping_total() : 'Free';
+}
+
+// Subtotal, coupons, shipping, fees and tax
+function ff_checkout_totals() {
+    $cart = WC()->cart;
+    ?>
+    <table class="ff-totals">
+        <tbody>
+            <tr class="cart-subtotal"><th>Subtotal</th><td><?php wc_cart_totals_subtotal_html(); ?></td></tr>
+
+            <?php foreach ($cart->get_coupons() as $code => $coupon) { ?>
+                <tr class="cart-discount coupon-<?php echo esc_attr(sanitize_title($code)); ?>"><th><?php wc_cart_totals_coupon_label($coupon); ?></th><td><?php wc_cart_totals_coupon_html($coupon); ?></td></tr>
+            <?php } ?>
+
+            <?php if ($cart->needs_shipping()) {
+                do_action('woocommerce_review_order_before_shipping'); ?>
+                <tr class="shipping"><th>Shipping</th><td><?php echo wp_kses_post(ff_checkout_shipping_summary()); ?></td></tr>
+                <?php do_action('woocommerce_review_order_after_shipping');
+            } ?>
+
+            <?php foreach ($cart->get_fees() as $fee) { ?>
+                <tr class="fee"><th><?php echo esc_html($fee->name); ?></th><td><?php wc_cart_totals_fee_html($fee); ?></td></tr>
+            <?php } ?>
+
+            <?php if (wc_tax_enabled() && !$cart->display_prices_including_tax()) {
+                if ('itemized' === get_option('woocommerce_tax_total_display')) {
+                    foreach ($cart->get_tax_totals() as $tax) { ?>
+                        <tr class="tax-rate"><th><?php echo esc_html($tax->label); ?></th><td><?php echo wp_kses_post($tax->formatted_amount); ?></td></tr>
+                    <?php }
+                } else { ?>
+                    <tr class="tax-total"><th><?php echo esc_html(WC()->countries->tax_or_vat()); ?></th><td><?php wc_cart_totals_taxes_total_html(); ?></td></tr>
+                <?php }
+            } ?>
+
+            <?php do_action('woocommerce_review_order_before_order_total'); ?>
+            <?php do_action('woocommerce_review_order_after_order_total'); ?>
+        </tbody>
+    </table>
+    <?php
+}
+
+function ff_checkout_total_bar() {
+    ?>
+    <div class="ff-total"><span>Total</span><span class="ff-total__amount"><?php wc_cart_totals_order_total_html(); ?></span></div>
+    <?php
+}
+
+function ff_checkout_toggle_total() {
+    echo '<span class="ff-toggle-total">' . esc_html(ff_checkout_total_text()) . '</span>';
+}
+
+// Refresh the parts above whenever WooCommerce recalculates the order
+add_filter('woocommerce_update_order_review_fragments', function ($fragments) {
+    $parts = [
+        '.ff-shipping' => 'ff_checkout_shipping',
+        '.ff-totals' => 'ff_checkout_totals',
+        '.ff-total' => 'ff_checkout_total_bar',
+        '.ff-toggle-total' => 'ff_checkout_toggle_total',
+    ];
+    foreach ($parts as $selector => $print) {
+        ob_start();
+        $print();
+        $fragments[$selector] = trim(ob_get_clean());
+    }
+
+    return $fragments;
+});
+
+// The total on the Place order button. It's an attribute because WooCommerce's script rewrites the button's text.
+add_filter('woocommerce_order_button_html', function ($button) {
+    return str_replace('<button ', '<button data-total="' . esc_attr(ff_checkout_total_text()) . '" ', $button);
+});
+
+// Only shown once an order attempt fails on missing details
+add_action('woocommerce_review_order_before_submit', function () {
+    echo '<p class="ff-missing">Some details are missing. Check the fields marked in red.</p>';
+});
+
+add_action('woocommerce_review_order_after_submit', function () {
+    echo '<p class="ff-fineprint">Payment is processed by Stripe. See our <a href="' . esc_url(home_url('/help/help/returns/returns/')) . '">returns policy</a>.</p>';
+});
+
+// The product list in the order summary. Replaces WooCommerce's own version, also when it refreshes the order.
+if (!function_exists('woocommerce_order_review')) {
+function woocommerce_order_review($deprecated = false) {
+    ?>
+<ul class="woocommerce-checkout-review-order-table ff-items">
+	<?php
+	foreach ( WC()->cart->get_cart() as $cart_item_key => $cart_item ) {
+		$_product = apply_filters( 'woocommerce_cart_item_product', $cart_item['data'], $cart_item, $cart_item_key );
+
+		if ( ! $_product instanceof WC_Product || ! $_product->exists() || $cart_item['quantity'] <= 0 || ! apply_filters( 'woocommerce_checkout_cart_item_visible', true, $cart_item, $cart_item_key ) ) {
+			continue;
+		}
+
+		// The chosen options get their own line, so keep them out of the name and the extra details.
+		$options = empty( $cart_item['variation'] ) ? '' : wc_get_formatted_variation( $cart_item['variation'], true, false );
+		$extras  = wc_get_formatted_cart_item_data( array_merge( $cart_item, array( 'variation' => array() ) ) );
+		?>
+		<li class="<?php echo esc_attr( apply_filters( 'woocommerce_cart_item_class', 'cart_item', $cart_item, $cart_item_key ) ); ?>">
+			<?php echo $_product->get_image( 'woocommerce_thumbnail', array( 'alt' => '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<div class="ff-item">
+				<div class="ff-item__name"><?php echo wp_kses_post( apply_filters( 'woocommerce_cart_item_name', $_product->get_title(), $cart_item, $cart_item_key ) ); ?></div>
+				<?php if ( $options ) : ?>
+					<div class="ff-item__meta"><?php echo wp_kses_post( $options ); ?></div>
+				<?php endif; ?>
+				<?php echo $extras; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<div class="ff-item__meta"><?php echo esc_html( $cart_item['quantity'] ); ?> &times; <?php echo WC()->cart->get_product_price( $_product ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+				<?php do_action( 'woocommerce_checkout_after_cart_item_meta', $cart_item, $cart_item_key ); ?>
+			</div>
+			<div class="ff-item__total"><?php echo apply_filters( 'woocommerce_cart_item_subtotal', WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] ), $cart_item, $cart_item_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+		</li>
+		<?php
+	}
+	?>
+</ul>
+    <?php
+}
+}
 ?>

@@ -20,7 +20,7 @@ jQuery(document).ready(function(){
                     jQuery(".display-price-tier").addClass("show")
                 }
 
-                var newPrice = parseFloat(qty) * parseFloat(price);
+                var newPrice = (parseFloat(qty) || 1) * parseFloat(price);
                 jQuery(".add-to-cart-btn-wrap .sku-wrap .row .product-each .each-price").addClass("show")
                 jQuery(".add-to-cart-btn-wrap .sku-wrap .row .product-each .each-price .value").text("")
                 jQuery(".add-to-cart-btn-wrap .sku-wrap .row .product-each .each-price .value").text(parseFloat(price))
@@ -301,7 +301,7 @@ jQuery(document).ready(function(){
                     }
                 }, 100);
                 let updatePrice = function(){
-                    let qty = parseInt(jQuery('.input-text.qty').val());
+                    let qty = parseInt(jQuery('.input-text.qty').val()) || 1;
 
                     // [price] stores value of orginal price or discounted price based on tiered pricing being activated or not
                     var price = jQuery(".display-price-tier").hasClass("show") ? jQuery(".tiered-pricing-dynamic-price-wrapper ins .woocommerce-Price-amount").text().replace("$", "") : jQuery(".product-meta-description-box .row.product .item-price").text().replace("EACH:", "").replace("$","");
@@ -330,17 +330,30 @@ jQuery(document).ready(function(){
             }
         })
     });
+    function showCartNotice(type, text) {
+        $('<div class="ff_notice">').addClass(type).text(text).appendTo('.ff_notices .ff_notices-wrap');
+    }
+
     $('form.cart').on('submit', function(e) {
         e.preventDefault();
 
         let products = {};
         products["product"] = {
             "ID" : parseInt($(this).attr("data-product_id")),
-            "quantity" : parseInt(jQuery('.input-text.qty').val()),
+            "quantity" : Number(jQuery('.input-text.qty').val()),
         };
 
         //check if button is disabled
         if(jQuery('.add-to-cart-btn').hasClass('disabled')){
+            return;
+        }
+
+        // clear the last result so an old "added to cart" doesn't stay on screen
+        $('.ff_notices .ff_notices-wrap').html("");
+        $(".redirect-cart").attr("href", "").text("");
+
+        if(!Number.isInteger(products["product"]["quantity"]) || products["product"]["quantity"] < 1){
+            showCartNotice("error", "Please enter a quantity of 1 or more.");
             return;
         }
 
@@ -365,18 +378,17 @@ jQuery(document).ready(function(){
             success: function (response) {
                 $('.ff_notices .ff_notices-wrap').html("")
                 response.forEach(item => {
-                    var div = $('<div class="ff_notice">');
                     if (item["message"]) {
-                        div.addClass("success");
-                        div.text(item["message"]);
+                        showCartNotice("success", item["message"]);
                         $(".redirect-cart").attr("href", item["redirect_to"]);
                         $(".redirect-cart").text("View Cart");
                     } else if (item["error"]) {
-                        div.addClass("error");
-                        div.text(item["error"]);
+                        showCartNotice("error", item["error"]);
                     }
-                    $('.ff_notices .ff_notices-wrap').append(div);
                 });
+            },
+            error: function () {
+                showCartNotice("error", "Something went wrong. Please try again.");
             },
         });
    

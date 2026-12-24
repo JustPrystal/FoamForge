@@ -38,6 +38,7 @@ Version: THEME_VERSION
 @import './cart/cart';
 
 //checkout
+@import './checkout/shared';
 @import './checkout/checkout';
 
 table.xdebug-error.xe-warning {

@@ -35,4 +35,11 @@
     window.ajaxUrl = "<?php echo admin_url('admin-ajax.php'); ?>";
   </script>
   <div class="all">
-  <?php require_once(get_stylesheet_directory(). "/navigation.php"); ?>
+  <?php if (ff_is_checkout_form()) { ?>
+    <div class="ff-checkout-header">
+      <a href="<?php echo esc_url(home_url('/')); ?>"><img src="<?php echo esc_url(get_field('logo', 'option')['url'] ?? ''); ?>" alt="Foam Forge"></a>
+      <a href="<?php echo esc_url(wc_get_cart_url()); ?>">Back to cart</a>
+    </div>
+  <?php } else {
+    require_once(get_stylesheet_directory(). "/navigation.php");
+  } ?>
